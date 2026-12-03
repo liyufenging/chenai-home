@@ -1,0 +1,32 @@
+name: pages
+
+on:
+  push:
+    paths: ['pages-trigger/**']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: 开启 Pages 并查询状态
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo '--- 尝试创建 ---'
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages \
+            -d '{"source":{"branch":"main","path":"/"}}' | head -c 600
+          echo
+          echo '--- 当前状态 ---'
+          curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages | head -c 900
+          echo
+          echo '--- 重新构建 ---'
+          curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages/builds | head -c 300
