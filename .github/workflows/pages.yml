@@ -1,0 +1,34 @@
+name: pages
+
+on:
+  push:
+    paths: ['pages-trigger/**']
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          R1=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages \
+            -d '{"source":{"branch":"main","path":"/"}}')
+          sleep 3
+          R2=$(curl -s -X POST -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages/builds)
+          R3=$(curl -s -H "Authorization: Bearer $GH_TOKEN" -H "Accept: application/vnd.github+json" \
+            https://api.github.com/repos/${{ github.repository }}/pages)
+          printf 'CREATE:\n%s\n\nBUILD:\n%s\n\nGET:\n%s\n' "$R1" "$R2" "$R3" > pages-result.txt
+          git config user.email a@b
+          git config user.name c
+          git add pages-result.txt
+          git commit -m "pages result" || true
+          git push || echo PUSHFAIL
